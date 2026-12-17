@@ -118,6 +118,79 @@ footer {
     border-radius: 18px;
   }
 }
+/* MinaMerch support desk: scoped so PayMina is unaffected */
+#mm-desk {
+  background: #211829;
+  border: 1px solid #51405D;
+  border-radius: 20px;
+  padding: 20px;
+}
+#mm-desk .mm-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  border-bottom: 1px solid #3F3150;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+}
+#mm-desk .mm-header h2 { margin: 4px 0 6px; color: #FFFFFF; font-size: 24px; }
+#mm-desk .mm-header p { margin: 0; color: #C8B8D2; }
+#mm-desk .mm-eyebrow {
+  color: #D9A6F2;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+#mm-desk .mm-badge {
+  background: #2E1F3A;
+  border: 1px solid #6B4C7D;
+  color: #F0E5F5;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+#mm-desk .mm-scope {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+#mm-desk .mm-scope > div {
+  background: #2B2035;
+  border: 1px solid #51405D;
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: #F2E8F7;
+  font-size: 13px;
+  line-height: 1.55;
+}
+#mm-desk .mm-scope b { display: block; color: #FFFFFF; margin-bottom: 4px; }
+#mm-desk .mm-topic button {
+  background: #2B2035 !important;
+  border: 1px solid #594765 !important;
+  color: #F6F0FA !important;
+  text-align: left;
+}
+#mm-desk .mm-topic button:hover { border-color: #B56BE0 !important; }
+#mm-desk .mm-chat {
+  border: 1px solid #51405D !important;
+  border-radius: 16px !important;
+  background: #1A1322 !important;
+}
+#mm-desk .mm-footer {
+  margin-top: 12px;
+  color: #BBAAC6;
+  font-size: 12px;
+  line-height: 1.6;
+}
+@media (max-width: 700px) {
+  #mm-desk .mm-scope { grid-template-columns: 1fr; }
+  #mm-desk .mm-header { flex-direction: column; }
+}
 """
 
 
@@ -186,31 +259,56 @@ with gr.Blocks(title="PayMina and MinaMerch") as demo:
             ]:
                 button.click(pm_quick(text), [pm_state], pm_outputs)
 
-        # ---------- Business owners: MinaMerch ----------
+                # ---------- Business owners: MinaMerch ----------
         with gr.Tab("Business owners · MinaMerch"):
-            gr.HTML(
-                '<div class="notice">MinaMerch supports <b>Square</b> only. It explains '
-                "procedures from approved Square documentation and "
-                "<b>cannot see your account, deposits, payments, or devices</b>.</div>"
-            )
-            mm_chat = gr.Chatbot(height=460)
-            mm_state = gr.State([])
-            mm_box = gr.Textbox(
-                label="Your question",
-                placeholder="For example: when will my Square deposit arrive?",
-                lines=2,
-            )
-            with gr.Row():
-                mm_send = gr.Button("Send", variant="primary", scale=3)
-                mm_clear = gr.Button("Clear conversation", scale=1)
+            with gr.Column(elem_id="mm-desk"):
+                gr.HTML("""
+                <div class="mm-header">
+                  <div>
+                    <div class="mm-eyebrow">Square merchant support</div>
+                    <h2>MinaMerch Support Desk</h2>
+                    <p>General guidance from approved Square documentation.</p>
+                  </div>
+                  <span class="mm-badge">Square only</span>
+                </div>
+                <div class="mm-scope">
+                  <div><b>What I can do</b>Explain documented Square procedures for deposits, card payments, chargebacks, and POS connection.</div>
+                  <div><b>What I can't see</b>Your account, deposits, payments, devices, or disputes.</div>
+                  <div><b>Next step</b>For account-specific help, contact Square Support through official channels.</div>
+                </div>
+                """)
 
-            gr.Markdown("**Common questions**")
-            with gr.Row():
-                mm_q1 = gr.Button("My deposit is delayed")
-                mm_q2 = gr.Button("A card payment failed")
-            with gr.Row():
-                mm_q3 = gr.Button("I received a chargeback")
-                mm_q4 = gr.Button("My POS won't connect")
+                with gr.Row(elem_classes="mm-topics"):
+                    mm_q1 = gr.Button("Deposit is delayed", elem_classes="mm-topic")
+                    mm_q2 = gr.Button("Card payment failed", elem_classes="mm-topic")
+                    mm_q3 = gr.Button("Chargeback received", elem_classes="mm-topic")
+                    mm_q4 = gr.Button("POS won't connect", elem_classes="mm-topic")
+
+                mm_chat = gr.Chatbot(
+                    height=440,
+                    elem_classes="mm-chat",
+                    placeholder="Ask about a Square deposit, payment, chargeback, or POS connection.",
+                )
+                mm_state = gr.State([])
+
+                with gr.Row():
+                    mm_box = gr.Textbox(
+                        show_label=False,
+                        placeholder="Describe the issue. Don't include passwords, PINs, or card numbers.",
+                        lines=2,
+                        scale=5,
+                    )
+                    mm_send = gr.Button("Send", variant="primary", scale=1)
+
+                with gr.Row():
+                    mm_clear = gr.Button("New conversation", variant="secondary", size="sm")
+
+                gr.HTML("""
+                <div class="mm-footer">
+                  Never share your password, PIN, or verification codes. Confirm every step
+                  in Square's official help before acting on it.
+                </div>
+                """)
 
             mm_outputs = [mm_box, mm_chat, mm_state]
             mm_send.click(minamerch.respond, [mm_box, mm_chat, mm_state], mm_outputs)
@@ -223,8 +321,11 @@ with gr.Blocks(title="PayMina and MinaMerch") as demo:
                 (mm_q3, "I received a chargeback on Square. What happens next?"),
                 (mm_q4, "My Square POS won't connect. How do I troubleshoot it?"),
             ]:
-                button.click(mm_quick(text), [mm_chat, mm_state], mm_outputs)
-
+                button.click(
+                    lambda chat, history, t=text: minamerch.respond(t, chat, history),
+                    [mm_chat, mm_state],
+                    mm_outputs,
+                )
 
 if __name__ == "__main__":
     demo.launch(
