@@ -191,6 +191,30 @@ footer {
   #mm-desk .mm-scope { grid-template-columns: 1fr; }
   #mm-desk .mm-header { flex-direction: column; }
 }
+#mm-desk .mm-status {
+  display: inline-block;
+  color: #D9F5E4;
+  background: #1F3A2D;
+  border: 1px solid #2F5C45;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+#mm-desk .mm-escalate {
+  background: #2B2035;
+  border: 1px solid #594064;
+  border-left: 4px solid #B56BE0;
+  border-radius: 14px;
+  padding: 12px 16px;
+  color: #F2E8F7;
+  font-size: 13px;
+  line-height: 1.6;
+  margin-top: 12px;
+}
+#mm-desk .mm-escalate ul { margin: 6px 0 6px 18px; padding: 0; }
+#mm-desk .mm-escalate li { margin: 3px 0; }
+#mm-prep { background: #211829 !important; border-color: #51405D !important; }
 """
 
 
@@ -260,6 +284,7 @@ with gr.Blocks(title="PayMina and MinaMerch") as demo:
                 button.click(pm_quick(text), [pm_state], pm_outputs)
 
                 # ---------- Business owners: MinaMerch ----------
+        
         with gr.Tab("Business owners · MinaMerch"):
             with gr.Column(elem_id="mm-desk"):
                 gr.HTML("""
@@ -277,6 +302,12 @@ with gr.Blocks(title="PayMina and MinaMerch") as demo:
                   <div><b>Next step</b>For account-specific help, contact Square Support through official channels.</div>
                 </div>
                 """)
+
+                mm_status = gr.HTML(
+                    '<div class="mm-status">● Ready to explain Square procedures</div>'
+                )
+
+              
 
                 with gr.Row(elem_classes="mm-topics"):
                     mm_q1 = gr.Button("Deposit is delayed", elem_classes="mm-topic")
@@ -302,6 +333,28 @@ with gr.Blocks(title="PayMina and MinaMerch") as demo:
 
                 with gr.Row():
                     mm_clear = gr.Button("New conversation", variant="secondary", size="sm")
+                  
+                with gr.Row():
+                    mm_clear = gr.Button("New conversation", variant="secondary", size="sm")
+
+                with gr.Accordion("Prepare details for Square Support", open=False, elem_id="mm-prep"):
+                    gr.Markdown(
+                        "Gather these details before you contact Square Support. "
+                        "Don't include passwords, PINs, verification codes, or full card numbers."
+                    )
+                    mm_prep = gr.Textbox(
+                        label="Your summary (copy this)",
+                        lines=6,
+                        interactive=False,
+                        value=(
+                            "Issue type:\n"
+                            "Date and time it happened:\n"
+                            "Square product (POS, Invoices, Online, etc.):\n"
+                            "Device and Square app version:\n"
+                            "Payment or deposit ID from your Square dashboard:\n"
+                            "Steps already tried:\n"
+                        ),
+                    )
 
                 gr.HTML("""
                 <div class="mm-footer">
