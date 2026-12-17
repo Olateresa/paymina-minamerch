@@ -33,7 +33,7 @@ with gr.Blocks(title="PayMina and MinaMerch") as demo:
                 "Square support for business owners. MinaMerch **cannot see your "
                 "account, deposits, payments, or devices**."
             )
-            mm_chat = gr.Chatbot(type="messages", height=420)
+            mm_chat = gr.Chatbot(height=420)
             mm_state = gr.State([])
             mm_box = gr.Textbox(label="Your question", lines=2,
                                 placeholder="Ask about deposits, card payments, chargebacks, or POS connection...")
