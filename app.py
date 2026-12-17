@@ -3,7 +3,7 @@ import gradio as gr
 import paymina
 import minamerch
 
-CSS = """
+
 
 CSS = """
 :root {
