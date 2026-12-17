@@ -134,7 +134,18 @@ with gr.Blocks(title="PayMina and MinaMerch") as demo:
     <div id="hero">
       <h1>PayMina &amp; MinaMerch</h1>
       <p>Payment help for customers, and Square support for business owners.</p>
-    </div>
+        </div>
+    """)
+
+    gr.Markdown("""
+    ## Welcome to your support centre
+
+    Choose the service that matches your needs.
+
+    - **PayMina:** Help with failed transfers, deducted funds, card declines, and refund questions.
+    - **MinaMerch:** Guidance for business owners using Square payments and point-of-sale tools.
+
+    *Your conversations are handled separately. Never share your PIN, password, or OTP.*
     """)
 
     with gr.Tabs():
