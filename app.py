@@ -496,7 +496,7 @@ if __name__ == "__main__":
         server_name="0.0.0.0",
         server_port=int(os.environ.get("PORT", 10000)),
         auth=(APP_USERNAME, APP_PASSWORD),
-        show_api=False,
+     
         theme=gr.themes.Soft(
             primary_hue="purple",
             secondary_hue="pink",
