@@ -1,7 +1,14 @@
 import os
+import time
+import re
+from collections import defaultdict, deque
+
 import gradio as gr
 import paymina
 import minamerch
+
+APP_USERNAME = os.environ.get("APP_USERNAME")
+APP_PASSWORD = os.environ.get("APP_PASSWORD")
 
 
 
@@ -224,6 +231,102 @@ def pm_quick(text):
 
 def mm_quick(text):
     return lambda chat, history: minamerch.respond(text, chat, history)
+  
+RATE_WINDOW_SECONDS = 60
+RATE_MAX_REQUESTS = 10
+_request_log = defaultdict(deque)
+
+RATE_MESSAGE = (
+    "You're sending messages too quickly. "
+    "Please wait a minute and try again."
+)
+
+SECRET_MESSAGE = (
+    "For your safety, remove any PIN, password, OTP, "
+    "verification code, or full card number before sending "
+    "your message again. Never share these details."
+)
+
+CARD_PATTERN = re.compile(r"\b(?:\d[ -]?){13,19}\b")
+SECRET_PATTERN = re.compile(
+    r"\b(pin|password|passcode|otp|one[- ]time "
+    r"(code|password)|cvv|verification code)\b",
+    re.IGNORECASE,
+)
+
+
+def client_key(request: gr.Request):
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        return forwarded.split(",")[-1].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def within_rate_limit(request: gr.Request):
+    key = client_key(request)
+    now = time.time()
+    log = _request_log[key]
+
+    while log and log[0] < now - RATE_WINDOW_SECONDS:
+        log.popleft()
+
+    if len(log) >= RATE_MAX_REQUESTS:
+        return False
+
+    log.append(now)
+    return True
+
+
+def contains_secret(message):
+    if not message:
+        return False
+    return bool(
+        CARD_PATTERN.search(message)
+        or SECRET_PATTERN.search(message)
+    )
+
+
+def guarded_paymina(message, state, request: gr.Request):
+    state = state or []
+
+    if not within_rate_limit(request):
+        return paymina.render(state), message, state
+
+    if contains_secret(message):
+        return paymina.render(state), "", state
+
+    return paymina.send_message(message, state)
+
+
+def guarded_minamerch(message, chat, history, request: gr.Request):
+    chat = chat or []
+    history = history or []
+
+    if not within_rate_limit(request):
+        reply = RATE_MESSAGE
+    elif contains_secret(message):
+        reply = SECRET_MESSAGE
+    else:
+        return minamerch.respond(message, chat, history)
+
+    updated_chat = chat + [
+        {"role": "user", "content": message},
+        {"role": "assistant", "content": reply},
+    ]
+    return "", updated_chat, history
+
+
+def guarded_pm_quick(text):
+    def handler(state, request: gr.Request):
+        return guarded_paymina(text, state, request)
+    return handler
+
+
+def guarded_mm_quick(text):
+    def handler(chat, history, request: gr.Request):
+        return guarded_minamerch(text, chat, history, request)
+    return handler
+
 
 
 with gr.Blocks(title="PayMina and MinaMerch") as demo:
@@ -271,8 +374,8 @@ with gr.Blocks(title="PayMina and MinaMerch") as demo:
                 pm_q4 = gr.Button("Card declined")
 
             pm_outputs = [pm_view, pm_box, pm_state]
-            pm_send.click(paymina.send_message, [pm_box, pm_state], pm_outputs)
-            pm_box.submit(paymina.send_message, [pm_box, pm_state], pm_outputs)
+            pm_send.click(guarded_paymina, [pm_box, pm_state], pm_outputs)
+            pm_box.submit(guarded_paymina, [pm_box, pm_state], pm_outputs)
             pm_clear.click(lambda: (paymina.render([]), "", []), None, pm_outputs)
 
             for button, text in [
@@ -364,8 +467,8 @@ with gr.Blocks(title="PayMina and MinaMerch") as demo:
                 """)
 
             mm_outputs = [mm_box, mm_chat, mm_state]
-            mm_send.click(minamerch.respond, [mm_box, mm_chat, mm_state], mm_outputs)
-            mm_box.submit(minamerch.respond, [mm_box, mm_chat, mm_state], mm_outputs)
+            mm_send.click(guarded_minamerch, [mm_box, mm_chat, mm_state], mm_outputs)
+            mm_box.submit(guarded_minamerch, [mm_box, mm_chat, mm_state], mm_outputs)
             mm_clear.click(lambda: ("", [], []), None, mm_outputs)
 
             for button, text in [
@@ -380,10 +483,25 @@ with gr.Blocks(title="PayMina and MinaMerch") as demo:
                     mm_outputs,
                 )
 
+
 if __name__ == "__main__":
+    if not (APP_USERNAME and APP_PASSWORD):
+        raise RuntimeError(
+            "Set APP_USERNAME and APP_PASSWORD in Render before starting."
+        )
+
+    demo.queue(default_concurrency_limit=4, max_size=50)
+
     demo.launch(
         server_name="0.0.0.0",
         server_port=int(os.environ.get("PORT", 10000)),
-        theme=gr.themes.Soft(primary_hue="purple", secondary_hue="pink", neutral_hue="slate"),
+        auth=(APP_USERNAME, APP_PASSWORD),
+        show_api=False,
+        theme=gr.themes.Soft(
+            primary_hue="purple",
+            secondary_hue="pink",
+            neutral_hue="slate",
+        ),
         css=CSS,
     )
+
